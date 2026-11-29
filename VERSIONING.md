@@ -60,5 +60,6 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #32 | Bump bcpkix-jdk18on 1.86 → 1.87 (build-classpath pin) | dep (build) → PATCH | 1.6.6 |
 | #33 | Bump bcprov-jdk18on 1.86 → 1.87 (build-classpath pin) | dep (build) → PATCH | 1.6.7 |
 | #34 | Bump bcutil-jdk18on 1.86 → 1.87 (build-classpath pin; BC family now all 1.87) | dep (build) → PATCH | 1.6.8 |
+| #35 | Bump com.google.devtools.ksp 2.3.13 → 2.3.14 (build tool) | dep (build) → PATCH | 1.6.9 |
 
-**Current version: `1.6.8`** (`versionCode 10608`).
+**Current version: `1.6.9`** (`versionCode 10609`).
