@@ -63,5 +63,6 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #35 | Bump com.google.devtools.ksp 2.3.13 → 2.3.14 (build tool) | dep (build) → PATCH | 1.6.9 |
 | #36 | Bump org.sonarqube 7.5.0.8588 → 7.6.0.18749 (build plugin) | dep (build) → PATCH | 1.6.10 |
 | #37 | Bump commons-lang3 3.21.0 → 3.22.0 (build-classpath pin) | dep (build) → PATCH | 1.6.11 |
+| #38 | Bump gradle-wrapper 9.8.2 → 9.9.2 | dep (build) → PATCH | 1.6.12 |
 
-**Current version: `1.6.11`** (`versionCode 10611`).
+**Current version: `1.6.12`** (`versionCode 10612`).
