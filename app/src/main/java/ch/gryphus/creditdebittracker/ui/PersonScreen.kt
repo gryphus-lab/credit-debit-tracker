@@ -97,7 +97,11 @@ fun PersonScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            BalanceHeader(balanceCents = balance, symbol = symbol)
+            BalanceHeader(
+                balanceCents = balance,
+                symbol = symbol,
+                hasOpenEntries = entries.any { !it.settled },
+            )
 
             if (entries.isEmpty()) {
                 Text(
@@ -136,10 +140,11 @@ fun PersonScreen(
 }
 
 @Composable
-private fun BalanceHeader(balanceCents: Long, symbol: String) {
+private fun BalanceHeader(balanceCents: Long, symbol: String, hasOpenEntries: Boolean) {
     val (label, color) = when {
         balanceCents > 0 -> "They owe you" to MaterialTheme.colorScheme.primary
         balanceCents < 0 -> "You owe them" to MaterialTheme.colorScheme.secondary
+        hasOpenEntries -> "Balanced · open entries" to MaterialTheme.colorScheme.onSurface
         else -> "All settled" to MaterialTheme.colorScheme.onSurface
     }
     Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {

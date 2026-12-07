@@ -15,7 +15,7 @@ class LedgerRepository(context: Context) {
 
     val personsWithBalance: Flow<List<PersonWithBalance>> =
         dao.personsWithBalance().map { rows ->
-            rows.map { PersonWithBalance(Person(it.personId, it.name), it.balanceCents) }
+            rows.map { PersonWithBalance(Person(it.personId, it.name), it.balanceCents, it.openEntryCount) }
         }
 
     fun person(id: Long): Flow<Person?> = dao.person(id)
@@ -24,7 +24,8 @@ class LedgerRepository(context: Context) {
 
     suspend fun addPerson(name: String): Long = dao.insertPerson(Person(name = name.trim()))
 
-    suspend fun deletePerson(person: Person) = dao.deletePerson(person)
+    suspend fun deleteSettledPerson(personId: Long): Boolean =
+        dao.deleteSettledPerson(personId) > 0
 
     suspend fun addEntry(
         personId: Long,
