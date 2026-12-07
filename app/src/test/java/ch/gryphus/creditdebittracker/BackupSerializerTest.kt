@@ -107,6 +107,40 @@ class BackupSerializerTest {
     }
 
     @Test
+    fun v3Backup_preservesMixedCurrencyEntries() {
+        val data = BackupData(
+            people = listOf(
+                BackupPerson(
+                    name = "Ada",
+                    entries = listOf(
+                        BackupEntry("CHF loan", 1_000, isCredit = true, currencyCode = "CHF"),
+                        BackupEntry("EUR loan", 2_000, isCredit = false, currencyCode = "EUR"),
+                    ),
+                ),
+            ),
+        )
+        val restored = BackupSerializer.decode(BackupSerializer.encode(data))!!
+        assertEquals(3, restored.version)
+        assertEquals(listOf("CHF", "EUR"), restored.people.first().entries.map { restored.currencyFor(it) })
+    }
+
+    @Test
+    fun oldBackup_usesItsGlobalCurrencyForEntries() {
+        val json = """
+            {
+              "version": 2,
+              "currencyCode": "EUR",
+              "people": [
+                { "name": "Ada", "entries": [ { "note": "Old", "amountCents": 10, "isCredit": true } ] }
+              ]
+            }
+        """.trimIndent()
+        val restored = BackupSerializer.decode(json)!!
+        assertNull(restored.people.first().entries.first().currencyCode)
+        assertEquals("EUR", restored.currencyFor(restored.people.first().entries.first()))
+    }
+
+    @Test
     fun fileName_isTimestamped() {
         assertEquals("credit-debit-backup-2026-10-26.json", BackupSerializer.fileName("2026-10-26"))
     }

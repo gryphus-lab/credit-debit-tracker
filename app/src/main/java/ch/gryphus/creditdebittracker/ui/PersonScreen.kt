@@ -51,8 +51,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.gryphus.creditdebittracker.LedgerViewModel
+import ch.gryphus.creditdebittracker.data.CurrencyManager
 import ch.gryphus.creditdebittracker.data.Entry
 import ch.gryphus.creditdebittracker.data.Money
+import ch.gryphus.creditdebittracker.data.balanceForCurrency
 import java.text.DateFormat
 import java.util.Date
 
@@ -64,10 +66,12 @@ fun PersonScreen(
 ) {
     val person by vm.person(personId).collectAsStateWithLifecycle(initialValue = null)
     val entries by vm.entriesFor(personId).collectAsStateWithLifecycle(initialValue = emptyList())
-    val symbol by vm.currencySymbol.collectAsStateWithLifecycle()
+    val currency by vm.selectedCurrency.collectAsStateWithLifecycle()
+    val visibleEntries = entries.filter { it.currencyCode == currency.code }
 
-    // Outstanding balance for this person (unsettled entries only).
-    val balance = entries.sumOf { it.signedOutstanding }
+    // Each balance contains only entries denominated in the selected currency.
+    val balance = balanceForCurrency(entries, currency.code)
+    val symbol = currency.symbol
 
     var showAdd by rememberBool()
 
@@ -97,15 +101,17 @@ fun PersonScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text("Entries · ${currency.code}", style = MaterialTheme.typography.titleMedium)
+            CurrencySelector(current = currency, onPick = vm::setCurrency)
             BalanceHeader(
                 balanceCents = balance,
                 symbol = symbol,
-                hasOpenEntries = entries.any { !it.settled },
+                hasOpenEntries = visibleEntries.any { !it.settled },
             )
 
-            if (entries.isEmpty()) {
+            if (visibleEntries.isEmpty()) {
                 Text(
-                    "No entries yet. Tap “Entry” to record a credit or debit.",
+                    "No ${currency.code} entries yet. Tap “Entry” to record a credit or debit.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 24.dp),
@@ -115,7 +121,7 @@ fun PersonScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 96.dp),
                 ) {
-                    items(entries, key = { it.id }) { entry ->
+                    items(visibleEntries, key = { it.id }) { entry ->
                         EntryRow(
                             entry = entry,
                             symbol = symbol,
@@ -130,8 +136,10 @@ fun PersonScreen(
 
     if (showAdd) {
         AddEntryDialog(
-            onConfirm = { note, cents, isCredit, entryDate ->
-                vm.addEntry(personId, note, cents, isCredit, entryDate)
+            defaultCurrency = currency,
+            onConfirm = { note, cents, isCredit, entryDate, chosenCurrency ->
+                vm.setCurrency(chosenCurrency)
+                vm.addEntry(personId, note, cents, isCredit, entryDate, chosenCurrency.code)
                 showAdd = false
             },
             onDismiss = { showAdd = false },
@@ -228,9 +236,11 @@ private fun EntryRow(
 
 @Composable
 private fun AddEntryDialog(
-    onConfirm: (note: String, cents: Long, isCredit: Boolean, entryDate: Long) -> Unit,
+    defaultCurrency: CurrencyManager.Currency,
+    onConfirm: (note: String, cents: Long, isCredit: Boolean, entryDate: Long, currency: CurrencyManager.Currency) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var currencyCode by rememberSaveable { mutableStateOf(defaultCurrency.code) }
     var amount by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var isCredit by rememberSaveable { mutableStateOf(true) }
@@ -239,6 +249,7 @@ private fun AddEntryDialog(
     var entryDate by rememberSaveable { mutableStateOf<Long?>(null) }
     var showDatePicker by rememberBool()
 
+    val chosenCurrency = CurrencyManager.supported.first { it.code == currencyCode }
     val cents = Money.parseToCents(amount)
     val valid = cents != null && cents > 0 && entryDate != null
 
@@ -259,11 +270,13 @@ private fun AddEntryDialog(
                         label = { Text("You owe them") },
                     )
                 }
+                Text("Currency", style = MaterialTheme.typography.labelLarge)
+                CurrencySelector(current = chosenCurrency, onPick = { currencyCode = it.code })
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
                     singleLine = true,
-                    label = { Text("Amount") },
+                    label = { Text("Amount · $currencyCode") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = amount.isNotBlank() && cents == null,
                     modifier = Modifier.fillMaxWidth(),
@@ -292,7 +305,7 @@ private fun AddEntryDialog(
         confirmButton = {
             TextButton(
                 enabled = valid,
-                onClick = { onConfirm(note, cents ?: 0L, isCredit, entryDate ?: 0L) },
+                onClick = { onConfirm(note, cents ?: 0L, isCredit, entryDate ?: 0L, chosenCurrency) },
             ) { Text("Add") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

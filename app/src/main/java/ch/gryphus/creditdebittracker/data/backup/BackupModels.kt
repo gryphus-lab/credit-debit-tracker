@@ -14,16 +14,20 @@ data class BackupData(
     val version: Int = CURRENT_VERSION,
     val exportedAt: Long = 0L,
     val themeMode: String = "SYSTEM",
+    // Selected summary currency; each v3 entry also carries its own code.
     val currencyCode: String = "CHF",
     val people: List<BackupPerson> = emptyList(),
 ) {
+    /** v1/v2 backups stored one global currency rather than a code per entry. */
+    fun currencyFor(entry: BackupEntry): String = entry.currencyCode ?: currencyCode
+
     companion object {
         /**
          * Bump when the backup schema changes. v2 adds [BackupEntry.entryDate];
-         * it is an additive, optional field so v1 backups still restore (missing
-         * entryDate falls back to createdAt - see LedgerRepository.importBackup).
+         * v3 adds per-entry [BackupEntry.currencyCode]. Older backups still
+         * restore using their global [currencyCode] for each entry.
          */
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 }
 
@@ -43,4 +47,6 @@ data class BackupEntry(
     // to 0 for older backups, which import falls back from.
     val entryDate: Long = 0L,
     val createdAt: Long = 0L,
+    // Null in v1/v2 backups; import then uses BackupData.currencyCode.
+    val currencyCode: String? = null,
 )

@@ -11,13 +11,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface LedgerDao {
 
-    // --- People, each with their outstanding balance -----------------------
-    // Balance = sum of unsettled entries, credits positive, debits negative.
+    // --- People, each with their outstanding balance in one currency -------
+    // Balance = unsettled credits minus debits in the selected currency only.
+    // The open count remains across all currencies for safe account deletion.
     @Query(
         """
         SELECT p.id AS personId, p.name AS name,
                COALESCE(SUM(
-                 CASE WHEN e.settled = 1 THEN 0
+                 CASE WHEN e.settled = 1 OR e.currencyCode != :currencyCode THEN 0
                       WHEN e.isCredit = 1 THEN e.amountCents
                       ELSE -e.amountCents END
                ), 0) AS balanceCents,
@@ -28,7 +29,7 @@ interface LedgerDao {
         ORDER BY p.name COLLATE NOCASE ASC
         """
     )
-    fun personsWithBalance(): Flow<List<PersonBalanceRow>>
+    fun personsWithBalance(currencyCode: String): Flow<List<PersonBalanceRow>>
 
     @Query("SELECT * FROM person WHERE id = :id")
     fun person(id: Long): Flow<Person?>

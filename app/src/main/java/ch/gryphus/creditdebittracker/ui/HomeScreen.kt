@@ -62,14 +62,15 @@ fun HomeScreen(
     vm: LedgerViewModel,
     onOpenPerson: (Long) -> Unit,
 ) {
-    val persons by vm.persons.collectAsStateWithLifecycle()
-    val credit by vm.totalCredit.collectAsStateWithLifecycle()
-    val debit by vm.totalDebit.collectAsStateWithLifecycle()
-    val symbol by vm.currencySymbol.collectAsStateWithLifecycle()
+    val ledger by vm.ledger.collectAsStateWithLifecycle()
+    val persons = ledger.persons
+    val currency = ledger.currency
+    val symbol = currency.symbol
+    val credit = persons.filter { it.balanceCents > 0 }.sumOf { it.balanceCents }
+    val debit = persons.filter { it.balanceCents < 0 }.sumOf { -it.balanceCents }
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
 
     var showAddPerson by rememberBool()
-    var showCurrency by rememberBool()
     var showTheme by rememberBool()
     var showBackup by rememberBool()
     var personToDelete by remember { mutableStateOf<PersonWithBalance?>(null) }
@@ -162,7 +163,6 @@ fun HomeScreen(
                             contentDescription = "Appearance",
                         )
                     }
-                    TextButton(onClick = { showCurrency = true }) { Text(symbol.trim()) }
                 },
             )
         },
@@ -181,6 +181,8 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text("Summary · ${currency.code}", style = MaterialTheme.typography.titleMedium)
+            CurrencySelector(current = currency, onPick = vm::setCurrency)
             SummaryRow(creditCents = credit, debitCents = debit, symbol = symbol)
 
             if (persons.isEmpty()) {
@@ -249,12 +251,6 @@ fun HomeScreen(
                 showAddPerson = false
                 pickedName = null
             },
-        )
-    }
-    if (showCurrency) {
-        CurrencyDialog(
-            onPick = { vm.setCurrency(it); showCurrency = false },
-            onDismiss = { showCurrency = false },
         )
     }
     if (showTheme) {

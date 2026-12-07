@@ -1,5 +1,6 @@
 package ch.gryphus.creditdebittracker.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -20,6 +21,8 @@ data class Person(
  *   false means "you owe them" (debit, negative to your balance).
  * - [settled] marks the entry as paid/cleared; settled entries don't count
  *   toward outstanding balances.
+ * - [currencyCode] identifies the entry's currency; amounts of different
+ *   currencies must never be added together.
  */
 @Entity(
     tableName = "entry",
@@ -46,13 +49,18 @@ data class Entry(
     // entryDate to their createdAt.
     val entryDate: Long = System.currentTimeMillis(),
     val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "'CHF'") val currencyCode: String = "CHF",
 ) {
     /** Signed contribution to the balance; settled entries contribute nothing. */
     val signedOutstanding: Long
         get() = if (settled) 0L else if (isCredit) amountCents else -amountCents
 }
 
-/** A person, outstanding balance, and count of entries still awaiting settlement. */
+/** Outstanding amount in one currency only; never net CHF against EUR. */
+fun balanceForCurrency(entries: List<Entry>, currencyCode: String): Long =
+    entries.filter { it.currencyCode == currencyCode }.sumOf { it.signedOutstanding }
+
+/** A person, outstanding balance in the selected currency, and open entry count across all currencies. */
 data class PersonWithBalance(
     val person: Person,
     val balanceCents: Long,

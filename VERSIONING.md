@@ -67,5 +67,6 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #39 | Bump com.android.application (AGP) 9.5.1 → 9.5.3 | dep (build) → PATCH | 1.6.13 |
 | #41 | Bump gradle-wrapper 9.9.2 → 9.9.3 | dep (build) → PATCH | 1.6.14 |
 | #42 | Delete settled accounts with confirmation | feat → MINOR | 1.7.0 |
+| #43 | Track entries by currency and show currency-specific summaries | feat → MINOR | 1.8.0 |
 
-**Current version: `1.7.0`** (`versionCode 10700`).
+**Current proposed version: `1.8.0`** (`versionCode 10800`, PR #43; pending merge).

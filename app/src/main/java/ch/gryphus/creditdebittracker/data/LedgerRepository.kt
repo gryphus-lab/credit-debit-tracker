@@ -13,8 +13,8 @@ class LedgerRepository(context: Context) {
     private val appContext = context.applicationContext
     private val dao = LedgerDatabase.get(context).ledgerDao()
 
-    val personsWithBalance: Flow<List<PersonWithBalance>> =
-        dao.personsWithBalance().map { rows ->
+    fun personsWithBalance(currencyCode: String): Flow<List<PersonWithBalance>> =
+        dao.personsWithBalance(currencyCode).map { rows ->
             rows.map { PersonWithBalance(Person(it.personId, it.name), it.balanceCents, it.openEntryCount) }
         }
 
@@ -33,6 +33,7 @@ class LedgerRepository(context: Context) {
         amountCents: Long,
         isCredit: Boolean,
         entryDate: Long,
+        currencyCode: String,
     ): Long = dao.insertEntry(
         Entry(
             personId = personId,
@@ -40,6 +41,7 @@ class LedgerRepository(context: Context) {
             amountCents = amountCents,
             isCredit = isCredit,
             entryDate = entryDate,
+            currencyCode = currencyCode,
         ),
     )
 
@@ -60,6 +62,7 @@ class LedgerRepository(context: Context) {
                         amountCents = e.amountCents,
                         isCredit = e.isCredit,
                         settled = e.settled,
+                        currencyCode = e.currencyCode,
                         entryDate = e.entryDate,
                         createdAt = e.createdAt,
                     )
@@ -79,6 +82,11 @@ class LedgerRepository(context: Context) {
      * (see [LedgerDao.replaceAll]); settings are applied after the data swap.
      */
     suspend fun importBackup(backup: BackupData) {
+        val supportedCodes = CurrencyManager.supported.map { it.code }.toSet()
+        require(backup.people.all { person ->
+            person.entries.all { backup.currencyFor(it) in supportedCodes }
+        }) { "Backup contains an unsupported currency." }
+
         val mapped = backup.people.map { bp ->
             Person(name = bp.name) to bp.entries.map { be ->
                 Entry(
@@ -87,6 +95,7 @@ class LedgerRepository(context: Context) {
                     amountCents = be.amountCents,
                     isCredit = be.isCredit,
                     settled = be.settled,
+                    currencyCode = backup.currencyFor(be),
                     // Old backups (schema v1) have no entryDate; fall back to
                     // createdAt, then to now, so a date is always present.
                     entryDate = when {
