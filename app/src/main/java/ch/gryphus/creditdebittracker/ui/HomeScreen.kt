@@ -20,7 +20,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,6 +72,7 @@ fun HomeScreen(
     var showCurrency by rememberBool()
     var showTheme by rememberBool()
     var showBackup by rememberBool()
+    var personToDelete by remember { mutableStateOf<PersonWithBalance?>(null) }
 
     // Name pushed into the Add-person field when a contact is picked.
     val context = LocalContext.current
@@ -188,11 +191,44 @@ fun HomeScreen(
                     contentPadding = PaddingValues(bottom = 96.dp),
                 ) {
                     items(persons, key = { it.person.id }) { pwb ->
-                        PersonRow(pwb, symbol, onClick = { onOpenPerson(pwb.person.id) })
+                        PersonRow(
+                            pwb = pwb,
+                            symbol = symbol,
+                            onClick = { onOpenPerson(pwb.person.id) },
+                            onDelete = { personToDelete = pwb },
+                        )
                     }
                 }
             }
         }
+    }
+
+    personToDelete?.let { selected ->
+        // The account can change while this dialog is open (for example, an
+        // entry can be reopened). The DAO repeats the check atomically on delete.
+        val stillSettled = persons.any { it.person.id == selected.person.id && it.canDelete }
+        AlertDialog(
+            onDismissRequest = { personToDelete = null },
+            title = { Text("Delete settled account?") },
+            text = {
+                Text(
+                    "Delete “${selected.person.name}” and all their entries, including settled " +
+                        "history? This can't be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = stillSettled,
+                    onClick = {
+                        vm.deleteSettledPerson(selected.person)
+                        personToDelete = null
+                    },
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { personToDelete = null }) { Text("Cancel") }
+            },
+        )
     }
 
     if (showAddPerson) {
@@ -290,18 +326,37 @@ private fun SummaryCard(
 }
 
 @Composable
-private fun PersonRow(pwb: PersonWithBalance, symbol: String, onClick: () -> Unit) {
+private fun PersonRow(
+    pwb: PersonWithBalance,
+    symbol: String,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val balance = pwb.balanceCents
     val (text, color) = when {
         balance > 0 -> Money.format(balance, symbol) to MaterialTheme.colorScheme.primary
         balance < 0 -> Money.format(balance, symbol) to MaterialTheme.colorScheme.secondary
-        else -> "settled" to MaterialTheme.colorScheme.onSurfaceVariant
+        pwb.canDelete -> "settled" to MaterialTheme.colorScheme.onSurfaceVariant
+        else -> "balanced" to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(pwb.person.name, fontWeight = FontWeight.Medium) },
-            trailingContent = { Text(text, color = color, fontWeight = FontWeight.Bold) },
+            trailingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text, color = color, fontWeight = FontWeight.Bold)
+                    if (pwb.canDelete) {
+                        IconButton(onClick = onDelete) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Delete settled account for ${pwb.person.name}",
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+            },
         )
     }
 }

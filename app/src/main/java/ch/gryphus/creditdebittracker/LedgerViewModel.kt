@@ -65,7 +65,13 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addPerson(name: String) = viewModelScope.launch { repo.addPerson(name) }
-    fun deletePerson(person: Person) = viewModelScope.launch { repo.deletePerson(person) }
+    fun deleteSettledPerson(person: Person) = viewModelScope.launch {
+        val deleted = repo.deleteSettledPerson(person.id)
+        _messages.emit(
+            if (deleted) "Deleted ${person.name} and their entries."
+            else "Can't delete ${person.name}: they have an open entry or were already removed."
+        )
+    }
 
     fun addEntry(
         personId: Long,

@@ -20,7 +20,8 @@ interface LedgerDao {
                  CASE WHEN e.settled = 1 THEN 0
                       WHEN e.isCredit = 1 THEN e.amountCents
                       ELSE -e.amountCents END
-               ), 0) AS balanceCents
+               ), 0) AS balanceCents,
+               COUNT(CASE WHEN e.settled = 0 THEN 1 END) AS openEntryCount
         FROM person p
         LEFT JOIN entry e ON e.personId = p.id
         GROUP BY p.id, p.name
@@ -38,8 +39,19 @@ interface LedgerDao {
     @Insert
     suspend fun insertPerson(person: Person): Long
 
-    @Delete
-    suspend fun deletePerson(person: Person)
+    // Delete only when no entry remains open. The check and delete run in one
+    // SQL statement so an entry reopened after UI confirmation cannot be lost.
+    // Room cascades the deletion to the person's settled entry history.
+    @Query(
+        """
+        DELETE FROM person
+        WHERE id = :personId
+          AND NOT EXISTS (
+              SELECT 1 FROM entry WHERE personId = :personId AND settled = 0
+          )
+        """
+    )
+    suspend fun deleteSettledPerson(personId: Long): Int
 
     @Insert
     suspend fun insertEntry(entry: Entry): Long
@@ -87,4 +99,5 @@ data class PersonBalanceRow(
     val personId: Long,
     val name: String,
     val balanceCents: Long,
+    val openEntryCount: Long,
 )

@@ -52,8 +52,12 @@ data class Entry(
         get() = if (settled) 0L else if (isCredit) amountCents else -amountCents
 }
 
-/** A person plus their computed outstanding balance (positive = owed to you). */
+/** A person, outstanding balance, and count of entries still awaiting settlement. */
 data class PersonWithBalance(
     val person: Person,
     val balanceCents: Long,
-)
+    val openEntryCount: Long,
+) {
+    // A zero net balance can also mean two open entries cancel each other out.
+    val canDelete: Boolean get() = openEntryCount == 0L
+}
