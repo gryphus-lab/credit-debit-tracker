@@ -68,5 +68,6 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #41 | Bump gradle-wrapper 9.9.2 → 9.9.3 | dep (build) → PATCH | 1.6.14 |
 | #42 | Delete settled accounts with confirmation | feat → MINOR | 1.7.0 |
 | #43 | Track entries by currency and show currency-specific summaries | feat → MINOR | 1.8.0 |
+| #44 | Finalize version history after the currency feature | docs → PATCH | 1.8.1 |
 
-**Current proposed version: `1.8.0`** (`versionCode 10800`, PR #43; pending merge).
+**Version after PR #44: `1.8.1`** (`versionCode 10801`).
