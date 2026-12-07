@@ -4,10 +4,9 @@ import android.content.Context
 import androidx.core.content.edit
 
 /**
- * Persists the user's chosen display currency in SharedPreferences.
- *
- * Extends the original set with **CHF (Swiss Franc)**, which is also the
- * default - the app is used in Switzerland.
+ * Persists the selected summary/entry currency in SharedPreferences.
+ * Entries store their own currency code, so selecting another currency never
+ * relabels or converts existing amounts. CHF is the default.
  */
 object CurrencyManager {
     private const val PREFS = "currency_prefs"

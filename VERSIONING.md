@@ -68,4 +68,8 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #41 | Bump gradle-wrapper 9.9.2 → 9.9.3 | dep (build) → PATCH | 1.6.14 |
 | #42 | Delete settled accounts with confirmation | feat → MINOR | 1.7.0 |
 
-**Current version: `1.7.0`** (`versionCode 10700`).
+**Last merged version: `1.7.0`** (`versionCode 10700`).
+
+**Proposed feature version: `1.8.0`** (`versionCode 10800`) – store each
+entry's currency and show currency-specific summaries. Add the PR number to
+this history when merged.

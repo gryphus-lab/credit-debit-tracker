@@ -2,11 +2,12 @@
 
 package ch.gryphus.creditdebittracker.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -145,37 +147,24 @@ fun ThemeDialog(
     )
 }
 
-/** Currency selection dialog listing all supported currencies. */
+/** Direct currency selector; the first two choices are CHF and EUR. */
 @Composable
-fun CurrencyDialog(
+fun CurrencySelector(
+    current: CurrencyManager.Currency,
     onPick: (CurrencyManager.Currency) -> Unit,
-    onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Currency") },
-        text = {
-            LazyColumn {
-                items(CurrencyManager.supported, key = { it.code }) { c ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .selectable(selected = false, onClick = { onPick(c) })
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = false, onClick = { onPick(c) })
-                        Column(Modifier.padding(start = 8.dp)) {
-                            Text("${c.code} · ${c.symbol.trim()}")
-                            Text(c.name, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CurrencyManager.supported.forEach { currency ->
+            FilterChip(
+                selected = current.code == currency.code,
+                onClick = { onPick(currency) },
+                label = { Text(currency.code) },
+            )
+        }
+    }
 }
 
 /**

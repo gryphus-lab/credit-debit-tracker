@@ -14,6 +14,7 @@ import ch.gryphus.creditdebittracker.data.backup.BackupSerializer
 import ch.gryphus.creditdebittracker.data.backup.DriveBackup
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -32,31 +33,34 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages
 
-    private val _currencySymbol = MutableStateFlow(CurrencyManager.symbol(app))
-    val currencySymbol: StateFlow<String> = _currencySymbol
+    private val _selectedCurrency = MutableStateFlow(CurrencyManager.current(app))
+    val selectedCurrency: StateFlow<CurrencyManager.Currency> = _selectedCurrency
 
     private val _themeMode = MutableStateFlow(ThemePreference.current(app))
     val themeMode: StateFlow<ThemeMode> = _themeMode
 
-    val persons: StateFlow<List<PersonWithBalance>> =
-        repo.personsWithBalance.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    data class CurrencyLedger(
+        val currency: CurrencyManager.Currency,
+        val persons: List<PersonWithBalance>,
+    )
 
-    /** Total owed to you (sum of positive balances), in cents. */
-    val totalCredit: StateFlow<Long> =
-        persons.map { list -> list.filter { it.balanceCents > 0 }.sumOf { it.balanceCents } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
-
-    /** Total you owe (magnitude of negative balances), in cents. */
-    val totalDebit: StateFlow<Long> =
-        persons.map { list -> list.filter { it.balanceCents < 0 }.sumOf { -it.balanceCents } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+    // Keep the currency label and its balances in a single snapshot so switching
+    // currencies never briefly displays CHF amounts under the EUR symbol.
+    val ledger: StateFlow<CurrencyLedger> =
+        _selectedCurrency.flatMapLatest { currency ->
+            repo.personsWithBalance(currency.code).map { CurrencyLedger(currency, it) }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            CurrencyLedger(_selectedCurrency.value, emptyList()),
+        )
 
     fun person(id: Long): Flow<Person?> = repo.person(id)
     fun entriesFor(id: Long): Flow<List<Entry>> = repo.entriesFor(id)
 
     fun setCurrency(currency: CurrencyManager.Currency) {
         CurrencyManager.setCurrency(getApplication(), currency)
-        _currencySymbol.value = currency.symbol
+        _selectedCurrency.value = currency
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -79,8 +83,9 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
         amountCents: Long,
         isCredit: Boolean,
         entryDate: Long,
+        currencyCode: String,
     ) = viewModelScope.launch {
-        repo.addEntry(personId, note, amountCents, isCredit, entryDate)
+        repo.addEntry(personId, note, amountCents, isCredit, entryDate, currencyCode)
     }
 
     fun toggleSettled(entry: Entry) = viewModelScope.launch { repo.toggleSettled(entry) }
@@ -102,7 +107,7 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun applyBackupText(text: String): Boolean {
         val data = BackupSerializer.decode(text) ?: return false
         repo.importBackup(data)
-        _currencySymbol.value = CurrencyManager.symbol(getApplication())
+        _selectedCurrency.value = CurrencyManager.current(getApplication())
         _themeMode.value = ThemePreference.current(getApplication())
         return true
     }
@@ -128,15 +133,14 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restoreFromDrive(account: GoogleSignInAccount) = viewModelScope.launch {
         drive.download(account)
-            .onSuccess { json ->
-                if (json == null) {
-                    _messages.emit("No backup found on Google Drive.")
-                } else if (applyBackupText(json)) {
-                    _messages.emit("Restored from Google Drive.")
-                } else {
-                    _messages.emit("Drive backup was unreadable.")
+            .mapCatching { json ->
+                when {
+                    json == null -> "No backup found on Google Drive."
+                    applyBackupText(json) -> "Restored from Google Drive."
+                    else -> "Drive backup was unreadable."
                 }
             }
+            .onSuccess { _messages.emit(it) }
             .onFailure { _messages.emit("Drive restore failed: ${it.message}") }
     }
 }

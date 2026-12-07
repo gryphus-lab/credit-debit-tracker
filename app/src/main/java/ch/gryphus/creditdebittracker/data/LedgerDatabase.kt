@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Person::class, Entry::class], version = 2, exportSchema = false)
+@Database(entities = [Person::class, Entry::class], version = 3, exportSchema = false)
 abstract class LedgerDatabase : RoomDatabase() {
     abstract fun ledgerDao(): LedgerDao
 
@@ -29,13 +29,25 @@ abstract class LedgerDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v2 -> v3: existing entries were CHF-only. Keep every amount unchanged
+         * and mark it CHF; the old global display preference cannot tell which
+         * currency an individual entry originally represented.
+         */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE entry ADD COLUMN currencyCode TEXT NOT NULL DEFAULT 'CHF'")
+            }
+        }
+
         fun get(context: Context): LedgerDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     LedgerDatabase::class.java,
                     "ledger.db",
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+                    .also { instance = it }
             }
     }
 }
