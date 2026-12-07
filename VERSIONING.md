@@ -65,5 +65,6 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #37 | Bump commons-lang3 3.21.0 → 3.22.0 (build-classpath pin) | dep (build) → PATCH | 1.6.11 |
 | #38 | Bump gradle-wrapper 9.8.2 → 9.9.2 | dep (build) → PATCH | 1.6.12 |
 | #39 | Bump com.android.application (AGP) 9.5.1 → 9.5.3 | dep (build) → PATCH | 1.6.13 |
+| #41 | Bump gradle-wrapper 9.9.2 → 9.9.3 | dep (build) → PATCH | 1.6.14 |
 
-**Current version: `1.6.13`** (`versionCode 10613`).
+**Current version: `1.6.14`** (`versionCode 10614`).
