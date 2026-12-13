@@ -8,7 +8,7 @@
 # it, so the standalone Kotlin plugin is applied instead.
 agp = "9.5.3"
 kotlin = "2.4.21"
-ksp = "2.3.14"
+ksp = "2.3.15"
 sonarqube = "7.6.0.18749"
 
 # AndroidX core / lifecycle / activity (current releases; require AGP 9.1+ and
