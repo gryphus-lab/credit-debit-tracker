@@ -10,7 +10,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // History 1.0.0 -> 1.1.0(#2) -> 1.1.1(#3) -> 1.1.2(#4) -> 1.2.0(#9) ->
 //   1.3.0(#10) -> 1.3.1(#11) -> 1.4.0(#12) -> 1.5.0(#13) -> 1.5.1(#14) ->
 //   1.5.2(#15) -> 1.5.3(#16). Bump this line on every release.
-val appVersionName = "1.8.4"
+val appVersionName = "1.8.5"
 
 // Monotonic integer derived from the semantic version: MAJOR*10000 +
 // MINOR*100 + PATCH. Allows up to 99 minors / 99 patches per band and always
@@ -30,8 +30,10 @@ plugins {
 
 android {
     namespace = "ch.gryphus.creditdebittracker"
-    // core 1.19.x / compose 1.12.x / nav 2.10.x require compiling against API 37.
-    compileSdk = 37
+    // Compose 1.13.1 requires API 37.1; targetSdk remains 37 (no runtime opt-in).
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "ch.gryphus.creditdebittracker"

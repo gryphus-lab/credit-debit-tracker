@@ -72,5 +72,6 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #46 | Bump Gradle wrapper 9.9.3 → 9.9.4 | dep (build) → PATCH | 1.8.2 |
 | #47 | Bump KSP 2.3.14 → 2.3.15 | dep (build) → PATCH | 1.8.3 |
 | #45 | Bump Kotlin 2.4.21 → 2.5.0 (with KSP 2.3.15) | dep (build) → PATCH | 1.8.4 |
+| #48 | Bump Compose BOM 2026.09.00 → 2026.12.00 and compile against API 37.1 | dep (runtime maintenance) → PATCH | 1.8.5 |
 
-**Version after PR #45: `1.8.4`** (`versionCode 10804`).
+**Version after PR #48: `1.8.5`** (`versionCode 10805`).
