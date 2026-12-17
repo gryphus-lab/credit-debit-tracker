@@ -1,9 +1,9 @@
 # Centralized dependency / plugin versions (Gradle version catalog).
 # Referenced as libs.* in the build.gradle.kts files.
 [versions]
-# Build plugins. Kotlin 2.4.21 + KSP 2.3.12 (the KSP2 line that supports Kotlin
-# 2.4) + the matching Compose compiler plugin. AGP is on 9.4.1 so the current
-# AndroidX libraries (which require AGP 9.1+ / compileSdk 37) resolve. Built-in
+# Build plugins. Kotlin 2.5.0 + KSP 2.3.15 (KSP2) + the matching Compose
+# compiler plugin. AGP 9.5.3 resolves current AndroidX libraries (which require
+# AGP 9.1+ / compileSdk 37). Built-in
 # Kotlin is disabled (see gradle.properties) because KSP isn't compatible with
 # it, so the standalone Kotlin plugin is applied instead.
 agp = "9.5.3"

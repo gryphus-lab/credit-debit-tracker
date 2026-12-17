@@ -71,5 +71,6 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #44 | Finalize version history after the currency feature | docs → PATCH | 1.8.1 |
 | #46 | Bump Gradle wrapper 9.9.3 → 9.9.4 | dep (build) → PATCH | 1.8.2 |
 | #47 | Bump KSP 2.3.14 → 2.3.15 | dep (build) → PATCH | 1.8.3 |
+| #45 | Bump Kotlin 2.4.21 → 2.5.0 (with KSP 2.3.15) | dep (build) → PATCH | 1.8.4 |
 
-**Version after PR #47: `1.8.3`** (`versionCode 10803`).
+**Version after PR #45: `1.8.4`** (`versionCode 10804`).
