@@ -13,7 +13,7 @@ sonarqube = "7.6.0.18749"
 
 # AndroidX core / lifecycle / activity (current releases; require AGP 9.1+ and
 # compileSdk 37).
-coreKtx = "1.19.1"
+coreKtx = "1.20.0"
 lifecycle = "2.11.0"
 activityCompose = "1.13.0"
 
