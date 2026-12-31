@@ -74,5 +74,6 @@ Starting from `1.0.0` (the initial release, PR #1), each subsequent PR merged to
 | #45 | Bump Kotlin 2.4.21 → 2.5.0 (with KSP 2.3.15) | dep (build) → PATCH | 1.8.4 |
 | #48 | Bump Compose BOM 2026.09.00 → 2026.12.00 and compile against API 37.1 | dep (runtime maintenance) → PATCH | 1.8.5 |
 | #50 | Bump AndroidX core-ktx 1.19.1 → 1.20.0 (runtime maintenance) | dep → PATCH | 1.8.6 |
+| #49 | Bump KSP 2.3.15 → 2.3.16 (build tool) | dep (build) → PATCH | 1.8.7 |
 
-**Version after PR #50: `1.8.6`** (`versionCode 10806`).
+**Version after PR #49: `1.8.7`** (`versionCode 10807`).
